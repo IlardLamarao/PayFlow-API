@@ -1,22 +1,28 @@
 """Ponto de entrada da PayFlow API.
 
 Sobe o app FastAPI com Swagger em /docs, o tratamento global de erros e os
-4 endpoints da ficha do Domínio 7. As rotas só recebem e devolvem DTOs de
+endpoints da ficha do Domínio 7. As rotas só recebem e devolvem DTOs de
 `schemas.py` e delegam toda regra de negócio para `services.py`.
+
+Marco 2: autenticação por X-API-Key (`security.py`), controle anti-BOLA por
+emissor, política de CORS lida do ambiente e healthcheck público.
 """
 
 import logging
+import os
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 from fastapi import Body, Depends, FastAPI, Path, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import services
-from app.database import get_db, init_db
+from app.database import banco_disponivel, get_db, init_db
 from app.exceptions import ErroDeDominio
 from app.schemas import (
     CancelamentoDTO,
@@ -26,8 +32,10 @@ from app.schemas import (
     FaturaDTO,
     PagarFaturaDTO,
 )
+from app.security import exigir_emissor
 
 logger = logging.getLogger("payflow")
+VERSAO = "2.0.0"
 
 
 @asynccontextmanager
@@ -40,19 +48,60 @@ app = FastAPI(
     title="PayFlow API",
     description=(
         "API RESTful de faturamento e cobranças Pix/Boleto da fintech **PayFlow Gestão** "
-        "(Domínio 7 — Marco 1).\n\n"
+        "(Domínio 7 — Marco 2: pronta para produção na nuvem).\n\n"
+        "**Autenticação:** todas as rotas de negócio exigem o cabeçalho `X-API-Key` "
+        "(clique em **Authorize**). Sem chave ou com chave inválida a resposta é **401**. "
+        "Cada chave identifica um **emissor**, que só enxerga e altera as próprias faturas "
+        "(proteção contra BOLA — OWASP API1). `GET /api/v1/health` é público.\n\n"
         "**Fluxo da fatura:** `PENDENTE` → `PAGA` (via PUT /pagar) ou `PENDENTE` → `CANCELADA` "
         "(via DELETE). Fatura PAGA não pode ser cancelada.\n\n"
         "**Erros:** todas as respostas 4xx/5xx seguem o formato "
         "`{codigo_erro, mensagem, timestamp}`, sem stack trace. Erros de validação de entrada "
         "retornam **400** (e não 422)."
     ),
-    version="1.0.0",
+    version=VERSAO,
     lifespan=lifespan,
     openapi_tags=[
+        {"name": "Infraestrutura", "description": "Healthcheck público usado pelo Render."},
         {"name": "Faturas", "description": "Emissão, pagamento e cancelamento de faturas de cobrança."},
         {"name": "Clientes", "description": "Consulta do extrato de faturas por CPF/CNPJ."},
     ],
+)
+
+
+# ----------------------------------------------------------------------------
+# Middlewares: cabeçalhos de segurança e CORS
+# ----------------------------------------------------------------------------
+@app.middleware("http")
+async def cabecalhos_de_seguranca(request: Request, call_next):
+    resposta = await call_next(request)
+    resposta.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resposta.headers.setdefault("X-Frame-Options", "DENY")
+    resposta.headers.setdefault("Referrer-Policy", "no-referrer")
+    if request.url.path.startswith("/api/"):
+        resposta.headers.setdefault("Cache-Control", "no-store")
+    return resposta
+
+
+def _origens_cors() -> list[str]:
+    """Origens liberadas no CORS, lidas de CORS_ALLOWED_ORIGINS (separadas por vírgula).
+
+    O padrão `*` atende ao roteiro (qualquer front-end de teste). Em produção
+    estrita, configure só a URL do front-end, ex.: `https://painel.payflow.com.br`.
+    """
+    valor = os.getenv("CORS_ALLOWED_ORIGINS", "*")
+    return [origem.strip().rstrip("/") for origem in valor.split(",") if origem.strip()] or ["*"]
+
+
+# Adicionado por último = middleware mais externo: responde o preflight OPTIONS
+# antes de qualquer autenticação e põe os cabeçalhos CORS também nas respostas 401.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_origens_cors(),
+    allow_credentials=False,  # a credencial vai no cabeçalho X-API-Key, não em cookie
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "X-API-Key"],
+    max_age=3600,  # o navegador guarda o resultado do preflight por 1 hora
 )
 
 
@@ -73,7 +122,7 @@ def _mensagem_validacao(exc: RequestValidationError) -> str:
 
 @app.exception_handler(ErroDeDominio)
 async def tratar_erro_de_dominio(_request: Request, exc: ErroDeDominio) -> JSONResponse:
-    return _resposta_erro(exc.status_code, exc.codigo_erro, exc.mensagem)
+    return _resposta_erro(exc.status_code, exc.codigo_erro, exc.mensagem, headers=exc.headers)
 
 
 @app.exception_handler(RequestValidationError)
@@ -152,8 +201,15 @@ _FATURA_PENDENTE = {
 }
 _FATURA_PAGA = {**_FATURA_PENDENTE, "status": "PAGA", "data_pagamento": "2026-11-20T13:05:42Z"}
 
+_ERRO_401 = _erro(
+    "Cabeçalho X-API-Key ausente ou inválido.",
+    ("Sem chave", "CREDENCIAL_AUSENTE", "Acesso negado: cabeçalho 'X-API-Key' ausente."),
+    ("Chave inválida", "CREDENCIAL_INVALIDA", "Acesso negado: cabeçalho 'X-API-Key' inválido."),
+)
+
 _ERRO_404_FATURA = _erro(
-    "Não existe fatura com o ID informado.",
+    "Não existe fatura com o ID informado para o emissor autenticado "
+    "(faturas de outros emissores também retornam 404, sem revelar que existem).",
     ("Fatura inexistente", "FATURA_NAO_ENCONTRADA", "Fatura FAT-2026-999 não encontrada."),
 )
 
@@ -207,7 +263,43 @@ _ID_FATURA = Path(..., description="Identificador da fatura no formato `FAT-{ano
 
 
 # ----------------------------------------------------------------------------
-# Endpoints (Domínio 7 — PayFlow API)
+# Rotas públicas
+# ----------------------------------------------------------------------------
+@app.get("/", include_in_schema=False)
+def raiz() -> RedirectResponse:
+    return RedirectResponse(url="/docs")
+
+
+@app.get(
+    "/api/v1/health",
+    tags=["Infraestrutura"],
+    summary="Healthcheck (público)",
+    responses={
+        200: _sucesso("Serviço e banco no ar.", {
+            "status": "ONLINE", "servico": "PayFlow API", "versao": VERSAO,
+            "banco": "OK", "timestamp": "2026-12-03T21:00:00Z",
+        }),
+        503: _sucesso("Serviço no ar, mas o banco não respondeu.", {
+            "status": "DEGRADADO", "servico": "PayFlow API", "versao": VERSAO,
+            "banco": "INDISPONIVEL", "timestamp": "2026-12-03T21:00:00Z",
+        }),
+    },
+)
+def healthcheck() -> JSONResponse:
+    """Rota pública usada pelo Render (Health Check Path) e pelo HEALTHCHECK do Docker."""
+    banco_ok = banco_disponivel()
+    corpo = {
+        "status": "ONLINE" if banco_ok else "DEGRADADO",
+        "servico": "PayFlow API",
+        "versao": VERSAO,
+        "banco": "OK" if banco_ok else "INDISPONIVEL",
+        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    return JSONResponse(status_code=200 if banco_ok else 503, content=corpo)
+
+
+# ----------------------------------------------------------------------------
+# Endpoints protegidos (Domínio 7 — PayFlow API)
 # ----------------------------------------------------------------------------
 @app.post(
     "/api/v1/faturas",
@@ -224,11 +316,13 @@ _ID_FATURA = Path(..., description="Identificador da fatura no formato `FAT-{ano
             ("Valor <= 0, CPF/CNPJ inválido ou campo ausente", "REQUISICAO_INVALIDA",
              "Requisição inválida. valor_reais: Input should be greater than 0"),
         ),
+        401: _ERRO_401,
     },
 )
 def gerar_fatura(
     payload: CriarFaturaDTO = Body(..., openapi_examples=_EXEMPLOS_CRIAR),
     db: Session = Depends(get_db),
+    emissor: str = Depends(exigir_emissor),
 ) -> FaturaDTO:
     """Cria uma fatura com status **PENDENTE** e devolve o Pix copia-e-cola (BR Code EMV com CRC16).
 
@@ -236,8 +330,9 @@ def gerar_fatura(
     - `data_vencimento` não pode estar no passado; vencer **hoje** é aceito (fuso de Belém).
     - `cliente_cnpj_cpf` aceita CPF ou CNPJ, com ou sem máscara, e é gravado só com dígitos.
     - O ID segue o formato `FAT-{ano}-{sequencial}`.
+    - A fatura pertence ao emissor da `X-API-Key` usada na criação.
     """
-    return services.criar_fatura(db, payload)
+    return services.criar_fatura(db, payload, emissor)
 
 
 @app.get(
@@ -264,8 +359,9 @@ def gerar_fatura(
             ("Documento inválido", "DOCUMENTO_INVALIDO",
              "CPF/CNPJ inválido: informe 11 dígitos (CPF) ou 14 caracteres (CNPJ)."),
         ),
+        401: _ERRO_401,
         404: _erro(
-            "O cliente não possui faturas no sistema.",
+            "O cliente não possui faturas emitidas pelo emissor autenticado.",
             ("Cliente sem faturas", "CLIENTE_SEM_FATURAS", "O cliente 11144477735 não possui faturas no sistema."),
         ),
     },
@@ -280,13 +376,37 @@ def consultar_extrato(
         examples=["52998224725"],
     ),
     db: Session = Depends(get_db),
+    emissor: str = Depends(exigir_emissor),
 ) -> ExtratoClienteDTO:
     """Lista todas as faturas do cliente com os totais **pendente** e **pago**.
 
     - `total_pendente_reais` soma as faturas PENDENTE e `total_pago_reais` as PAGA.
     - Faturas CANCELADAS aparecem na lista, mas não entram nos totais.
+    - Só entram faturas do emissor autenticado (cobranças de outros emissores ao mesmo CPF/CNPJ ficam de fora).
     """
-    return services.consultar_extrato(db, cnpj_cpf)
+    return services.consultar_extrato(db, cnpj_cpf, emissor)
+
+
+@app.get(
+    "/api/v1/faturas/{id_fatura}",
+    response_model=FaturaDTO,
+    status_code=200,
+    tags=["Faturas"],
+    summary="Consultar fatura por ID",
+    response_description="Fatura do emissor autenticado.",
+    responses={
+        200: _sucesso("Fatura do emissor autenticado.", _FATURA_PENDENTE),
+        401: _ERRO_401,
+        404: _ERRO_404_FATURA,
+    },
+)
+def consultar_fatura(
+    id_fatura: str = _ID_FATURA,
+    db: Session = Depends(get_db),
+    emissor: str = Depends(exigir_emissor),
+) -> FaturaDTO:
+    """Consulta uma fatura pelo ID. Fatura de outro emissor retorna **404** (anti-BOLA)."""
+    return services.obter_fatura(db, id_fatura, emissor)
 
 
 @app.put(
@@ -305,6 +425,7 @@ def consultar_extrato(
             ("Forma de pagamento inválida", "REQUISICAO_INVALIDA",
              "Requisição inválida. forma_pagamento: Input should be 'PIX' or 'BOLETO'"),
         ),
+        401: _ERRO_401,
         404: _ERRO_404_FATURA,
     },
 )
@@ -312,12 +433,13 @@ def pagar_fatura(
     id_fatura: str = _ID_FATURA,
     payload: PagarFaturaDTO = Body(..., openapi_examples=_EXEMPLOS_PAGAR),
     db: Session = Depends(get_db),
+    emissor: str = Depends(exigir_emissor),
 ) -> FaturaDTO:
     """Liquida uma fatura **PENDENTE**: muda o status para PAGA e grava `data_pagamento` (UTC).
 
     `forma_pagamento` aceita somente `PIX` ou `BOLETO`.
     """
-    return services.pagar_fatura(db, id_fatura, payload)
+    return services.pagar_fatura(db, id_fatura, payload, emissor)
 
 
 @app.delete(
@@ -336,16 +458,21 @@ def pagar_fatura(
             ("Fatura já paga", "FATURA_JA_PAGA", "A fatura FAT-2026-001 já foi PAGA e não pode ser cancelada."),
             ("Fatura já cancelada", "FATURA_JA_CANCELADA", "A fatura FAT-2026-001 já está CANCELADA."),
         ),
+        401: _ERRO_401,
         404: _ERRO_404_FATURA,
     },
 )
-def cancelar_fatura(id_fatura: str = _ID_FATURA, db: Session = Depends(get_db)) -> CancelamentoDTO:
+def cancelar_fatura(
+    id_fatura: str = _ID_FATURA,
+    db: Session = Depends(get_db),
+    emissor: str = Depends(exigir_emissor),
+) -> CancelamentoDTO:
     """Cancela uma fatura **PENDENTE** (exclusão lógica).
 
     O registro não é apagado: continua no extrato com status CANCELADA, fora dos totais.
     Faturas PAGAS não podem ser canceladas.
     """
-    return services.cancelar_fatura(db, id_fatura)
+    return services.cancelar_fatura(db, id_fatura, emissor)
 
 
 # ----------------------------------------------------------------------------

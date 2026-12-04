@@ -11,6 +11,7 @@ class ErroDeDominio(Exception):
 
     status_code: int = 400
     codigo_erro_padrao: str = "REQUISICAO_INVALIDA"
+    headers: dict[str, str] | None = None
 
     def __init__(self, mensagem: str, codigo_erro: str | None = None) -> None:
         super().__init__(mensagem)
@@ -23,6 +24,14 @@ class RequisicaoInvalidaError(ErroDeDominio):
 
     status_code = 400
     codigo_erro_padrao = "REQUISICAO_INVALIDA"
+
+
+class NaoAutorizadoError(ErroDeDominio):
+    """401 Unauthorized: credencial (X-API-Key) ausente ou inválida."""
+
+    status_code = 401
+    codigo_erro_padrao = "NAO_AUTORIZADO"
+    headers = {"WWW-Authenticate": 'ApiKey header="X-API-Key"'}
 
 
 class RecursoNaoEncontradoError(ErroDeDominio):

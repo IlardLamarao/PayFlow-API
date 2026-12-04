@@ -8,7 +8,7 @@ import os
 from datetime import date, datetime, timezone
 from typing import Iterator, Optional
 
-from sqlalchemy import Date, DateTime, Float, Integer, String, create_engine
+from sqlalchemy import Date, DateTime, Float, Integer, String, create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./payflow.db")
@@ -33,6 +33,8 @@ class Fatura(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     id_fatura: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    # Dono da fatura: o emissor autenticado pela X-API-Key que a criou (anti-BOLA).
+    emissor_id: Mapped[str] = mapped_column(String(60), index=True, default="payflow-gestao")
     cliente_cnpj_cpf: Mapped[str] = mapped_column(String(14), index=True)  # só caracteres, sem máscara
     cliente_nome: Mapped[str] = mapped_column(String(120))
     valor_reais: Mapped[float] = mapped_column(Float)
@@ -47,8 +49,28 @@ class Fatura(Base):
 
 
 def init_db() -> None:
-    """Cria as tabelas se ainda não existirem."""
+    """Cria as tabelas se ainda não existirem.
+
+    Bancos criados no Marco 1 não têm a coluna `emissor_id`: ela é adicionada
+    aqui, e as faturas antigas ficam com o emissor principal.
+    """
     Base.metadata.create_all(bind=engine)
+    colunas = {c["name"] for c in inspect(engine).get_columns("faturas")}
+    if "emissor_id" not in colunas:
+        with engine.begin() as conexao:
+            conexao.execute(text(
+                "ALTER TABLE faturas ADD COLUMN emissor_id VARCHAR(60) NOT NULL DEFAULT 'payflow-gestao'"
+            ))
+
+
+def banco_disponivel() -> bool:
+    """Usado pelo healthcheck: confirma que o banco responde a um SELECT 1."""
+    try:
+        with engine.connect() as conexao:
+            conexao.execute(text("SELECT 1"))
+        return True
+    except Exception:  # noqa: BLE001 - qualquer falha vira "indisponível"
+        return False
 
 
 def get_db() -> Iterator[Session]:

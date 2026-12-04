@@ -40,8 +40,19 @@ def _agora_utc() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _buscar_fatura(db: Session, id_fatura: str) -> Fatura:
-    fatura = db.scalar(select(Fatura).where(Fatura.id_fatura == id_fatura.strip().upper()))
+def _buscar_fatura(db: Session, id_fatura: str, emissor: str) -> Fatura:
+    """Busca a fatura **do emissor autenticado** (controle anti-BOLA).
+
+    O filtro por `emissor_id` vai na própria consulta: a fatura de outro
+    emissor simplesmente não é encontrada. A resposta é a mesma 404 de um ID
+    inexistente, para não confirmar a terceiros que aquele ID existe.
+    """
+    fatura = db.scalar(
+        select(Fatura).where(
+            Fatura.id_fatura == id_fatura.strip().upper(),
+            Fatura.emissor_id == emissor,
+        )
+    )
     if fatura is None:
         raise RecursoNaoEncontradoError(
             f"Fatura {id_fatura} não encontrada.", codigo_erro="FATURA_NAO_ENCONTRADA"
@@ -52,7 +63,7 @@ def _buscar_fatura(db: Session, id_fatura: str) -> Fatura:
 # ----------------------------------------------------------------------------
 # POST /api/v1/faturas
 # ----------------------------------------------------------------------------
-def criar_fatura(db: Session, dados: CriarFaturaDTO) -> FaturaDTO:
+def criar_fatura(db: Session, dados: CriarFaturaDTO, emissor: str) -> FaturaDTO:
     """Gera uma fatura PENDENTE com ID `FAT-{ano}-{sequencial}` e Pix copia-e-cola.
 
     Regras: valor_reais > 0 (garantido pelo DTO), CPF/CNPJ válido (DTO) e
@@ -67,6 +78,7 @@ def criar_fatura(db: Session, dados: CriarFaturaDTO) -> FaturaDTO:
     emissao = _agora_utc()
     fatura = Fatura(
         id_fatura=f"TMP-{uuid4().hex[:12]}",  # provisório até o banco gerar o sequencial
+        emissor_id=emissor,
         cliente_cnpj_cpf=dados.cliente_cnpj_cpf,  # já normalizado pelo DTO
         cliente_nome=dados.cliente_nome,
         valor_reais=dados.valor_reais,
@@ -93,10 +105,11 @@ def criar_fatura(db: Session, dados: CriarFaturaDTO) -> FaturaDTO:
 # ----------------------------------------------------------------------------
 # GET /api/v1/clientes/{cnpj_cpf}/extrato
 # ----------------------------------------------------------------------------
-def consultar_extrato(db: Session, cnpj_cpf: str) -> ExtratoClienteDTO:
-    """Lista as faturas do cliente e soma os totais pendente e pago.
+def consultar_extrato(db: Session, cnpj_cpf: str, emissor: str) -> ExtratoClienteDTO:
+    """Lista as faturas do cliente **emitidas pelo emissor autenticado** e soma os totais.
 
     Faturas CANCELADAS aparecem na lista, mas ficam fora dos dois totais.
+    Faturas que outro emissor cobrou do mesmo CPF/CNPJ nunca aparecem (anti-BOLA).
     """
     try:
         documento = normalizar_documento(cnpj_cpf)
@@ -105,7 +118,7 @@ def consultar_extrato(db: Session, cnpj_cpf: str) -> ExtratoClienteDTO:
 
     faturas = db.scalars(
         select(Fatura)
-        .where(Fatura.cliente_cnpj_cpf == documento)
+        .where(Fatura.cliente_cnpj_cpf == documento, Fatura.emissor_id == emissor)
         .order_by(Fatura.data_emissao, Fatura.id)
     ).all()
     if not faturas:
@@ -127,11 +140,19 @@ def consultar_extrato(db: Session, cnpj_cpf: str) -> ExtratoClienteDTO:
 
 
 # ----------------------------------------------------------------------------
+# GET /api/v1/faturas/{id_fatura}
+# ----------------------------------------------------------------------------
+def obter_fatura(db: Session, id_fatura: str, emissor: str) -> FaturaDTO:
+    """Devolve uma fatura do emissor autenticado (404 se não existir ou for de outro)."""
+    return FaturaDTO.model_validate(_buscar_fatura(db, id_fatura, emissor))
+
+
+# ----------------------------------------------------------------------------
 # PUT /api/v1/faturas/{id_fatura}/pagar
 # ----------------------------------------------------------------------------
-def pagar_fatura(db: Session, id_fatura: str, dados: PagarFaturaDTO) -> FaturaDTO:
-    """Liquida uma fatura PENDENTE e grava a data de pagamento."""
-    fatura = _buscar_fatura(db, id_fatura)
+def pagar_fatura(db: Session, id_fatura: str, dados: PagarFaturaDTO, emissor: str) -> FaturaDTO:
+    """Liquida uma fatura PENDENTE do emissor e grava a data de pagamento."""
+    fatura = _buscar_fatura(db, id_fatura, emissor)
 
     if fatura.status == StatusFatura.PAGA.value:
         raise RequisicaoInvalidaError(
@@ -155,9 +176,9 @@ def pagar_fatura(db: Session, id_fatura: str, dados: PagarFaturaDTO) -> FaturaDT
 # ----------------------------------------------------------------------------
 # DELETE /api/v1/faturas/{id_fatura}
 # ----------------------------------------------------------------------------
-def cancelar_fatura(db: Session, id_fatura: str) -> CancelamentoDTO:
-    """Cancela (exclusão lógica) uma fatura PENDENTE."""
-    fatura = _buscar_fatura(db, id_fatura)
+def cancelar_fatura(db: Session, id_fatura: str, emissor: str) -> CancelamentoDTO:
+    """Cancela (exclusão lógica) uma fatura PENDENTE do emissor."""
+    fatura = _buscar_fatura(db, id_fatura, emissor)
 
     if fatura.status == StatusFatura.PAGA.value:
         raise RequisicaoInvalidaError(
