@@ -22,6 +22,7 @@ from app.database import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.pix import crc16_ccitt  # noqa: E402
 from app.services import hoje_em_belem  # noqa: E402
+from tests.conftest import CHAVE_PRINCIPAL  # noqa: E402
 
 CPF = "52998224725"
 CPF_MASCARA = "529.982.247-25"
@@ -48,7 +49,8 @@ def client():
             db.close()
 
     app.dependency_overrides[get_db] = _db_de_teste
-    with TestClient(app) as c:
+    # Marco 2: todas as rotas de negócio exigem X-API-Key; o cliente padrão já a envia.
+    with TestClient(app, headers={"X-API-Key": CHAVE_PRINCIPAL}) as c:
         yield c
     app.dependency_overrides.clear()
     engine.dispose()
