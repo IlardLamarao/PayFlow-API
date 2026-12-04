@@ -1,0 +1,19 @@
+# Blueprint do Render (infraestrutura como código).
+# Alternativa ao cadastro manual: New + > Blueprint > selecionar este repositório.
+services:
+  - type: web
+    name: payflow-api
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    autoDeploy: true            # deploy contínuo a cada push na main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: API_KEY_SECRETA    # valor definido no painel; nunca no Git
+        sync: false
+      - key: API_KEYS           # ex.: loja-ver-o-peso:<chave-longa>
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        value: "*"

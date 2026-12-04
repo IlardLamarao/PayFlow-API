@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "6b0c7a52-8f4e-4d4b-9a3c-1f2e7d9a0b11",
-    "name": "PayFlow API - Marco 1",
-    "description": "Coleção da PayFlow API (Domínio 7 - fintech). Cobre os casos 200/201/400/404 dos 4 endpoints.\n\n**Como usar:** suba a API (`uvicorn app.main:app --reload`) e rode a coleção inteira no *Collection Runner*, na ordem das pastas. As requisições de criação gravam os IDs gerados nas variáveis `id_fatura`, `id_fatura_cnpj` e `id_fatura_cancelar`, usadas pelas seguintes.\n\nAs datas `vencimento_futuro`, `vencimento_hoje` e `vencimento_passado` são calculadas no script de pré-requisição da coleção (fuso de Belém, UTC-3).\n\nVariáveis: `base_url`, `cpf`, `cpf_mascara`, `cnpj`, `cnpj_mascara`, `cpf_sem_faturas`, `id_inexistente`.",
+    "name": "PayFlow API - Marco 2",
+    "description": "Coleção da PayFlow API (Domínio 7 - fintech). Cobre os casos 200/201/400/404 dos endpoints e, no Marco 2, os testes de segurança (401, BOLA, CORS/preflight e healthcheck).\n\n**Autenticação (Marco 2):** a coleção envia o cabeçalho `X-API-Key: {{api_key}}` em todas as requisições (aba *Authorization* da coleção). Defina `api_key` no ambiente com a mesma chave configurada no servidor; `api_key_outro_emissor` é usada no teste de BOLA.\n\n**Como usar:** suba a API (`uvicorn app.main:app --reload`) e rode a coleção inteira no *Collection Runner*, na ordem das pastas. As requisições de criação gravam os IDs gerados nas variáveis `id_fatura`, `id_fatura_cnpj` e `id_fatura_cancelar`, usadas pelas seguintes.\n\nAs datas `vencimento_futuro`, `vencimento_hoje` e `vencimento_passado` são calculadas no script de pré-requisição da coleção (fuso de Belém, UTC-3).\n\nVariáveis: `base_url`, `cpf`, `cpf_mascara`, `cnpj`, `cnpj_mascara`, `cpf_sem_faturas`, `id_inexistente`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -70,13 +70,32 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"cliente_cnpj_cpf\": \"{{cpf_mascara}}\",\n  \"cliente_nome\": \"Maria das Dores Souza\",\n  \"valor_reais\": 450.00,\n  \"data_vencimento\": \"{{vencimento_futuro}}\",\n  \"descricao\": \"Mensalidade de novembro/2026\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
-            "url": { "raw": "{{base_url}}/api/v1/faturas", "host": ["{{base_url}}"], "path": ["api", "v1", "faturas"] },
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas"
+              ]
+            },
             "description": "Cria uma fatura PENDENTE. O ID gerado é salvo em `id_fatura`."
           }
         },
@@ -98,13 +117,32 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"cliente_cnpj_cpf\": \"{{cnpj_mascara}}\",\n  \"cliente_nome\": \"Comercial Ver-o-Peso LTDA\",\n  \"valor_reais\": 1890.90,\n  \"data_vencimento\": \"{{vencimento_futuro}}\",\n  \"descricao\": \"Licença anual do sistema PayFlow\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
-            "url": { "raw": "{{base_url}}/api/v1/faturas", "host": ["{{base_url}}"], "path": ["api", "v1", "faturas"] },
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas"
+              ]
+            },
             "description": "CNPJ enviado com máscara; a API normaliza para só dígitos. O ID é salvo em `id_fatura_cnpj`."
           }
         },
@@ -126,13 +164,32 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"cliente_cnpj_cpf\": \"{{cpf}}\",\n  \"cliente_nome\": \"Maria das Dores Souza\",\n  \"valor_reais\": 99.90,\n  \"data_vencimento\": \"{{vencimento_hoje}}\",\n  \"descricao\": \"Taxa de adesão\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
-            "url": { "raw": "{{base_url}}/api/v1/faturas", "host": ["{{base_url}}"], "path": ["api", "v1", "faturas"] },
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas"
+              ]
+            },
             "description": "Vencimento no dia de hoje é aceito. O ID é salvo em `id_fatura_cancelar` (usado na pasta de cancelamento)."
           }
         },
@@ -156,13 +213,32 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"cliente_cnpj_cpf\": \"{{cpf}}\",\n  \"cliente_nome\": \"Maria das Dores Souza\",\n  \"valor_reais\": 0,\n  \"data_vencimento\": \"{{vencimento_futuro}}\",\n  \"descricao\": \"Valor inválido\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
-            "url": { "raw": "{{base_url}}/api/v1/faturas", "host": ["{{base_url}}"], "path": ["api", "v1", "faturas"] }
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas"
+              ]
+            }
           }
         },
         {
@@ -181,13 +257,32 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"cliente_cnpj_cpf\": \"{{cpf}}\",\n  \"cliente_nome\": \"Maria das Dores Souza\",\n  \"valor_reais\": 450.00,\n  \"data_vencimento\": \"{{vencimento_passado}}\",\n  \"descricao\": \"Vencimento ontem\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
-            "url": { "raw": "{{base_url}}/api/v1/faturas", "host": ["{{base_url}}"], "path": ["api", "v1", "faturas"] }
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas"
+              ]
+            }
           }
         },
         {
@@ -206,13 +301,32 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"cliente_cnpj_cpf\": \"123.456.789-00\",\n  \"cliente_nome\": \"Maria das Dores Souza\",\n  \"valor_reais\": 450.00,\n  \"data_vencimento\": \"{{vencimento_futuro}}\",\n  \"descricao\": \"Documento com dígitos verificadores errados\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
-            "url": { "raw": "{{base_url}}/api/v1/faturas", "host": ["{{base_url}}"], "path": ["api", "v1", "faturas"] }
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas"
+              ]
+            }
           }
         },
         {
@@ -231,13 +345,32 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"cliente_cnpj_cpf\": \"{{cpf}}\",\n  \"cliente_nome\": \"Maria das Dores Souza\",\n  \"valor_reais\": 450.00,\n  \"data_vencimento\": \"{{vencimento_futuro}}\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
-            "url": { "raw": "{{base_url}}/api/v1/faturas", "host": ["{{base_url}}"], "path": ["api", "v1", "faturas"] }
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas"
+              ]
+            }
           }
         }
       ]
@@ -272,7 +405,19 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": { "raw": "{{base_url}}/api/v1/clientes/{{cpf}}/extrato", "host": ["{{base_url}}"], "path": ["api", "v1", "clientes", "{{cpf}}", "extrato"] }
+            "url": {
+              "raw": "{{base_url}}/api/v1/clientes/{{cpf}}/extrato",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "clientes",
+                "{{cpf}}",
+                "extrato"
+              ]
+            }
           }
         },
         {
@@ -292,7 +437,19 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": { "raw": "{{base_url}}/api/v1/clientes/{{cpf_mascara}}/extrato", "host": ["{{base_url}}"], "path": ["api", "v1", "clientes", "{{cpf_mascara}}", "extrato"] },
+            "url": {
+              "raw": "{{base_url}}/api/v1/clientes/{{cpf_mascara}}/extrato",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "clientes",
+                "{{cpf_mascara}}",
+                "extrato"
+              ]
+            },
             "description": "A busca ignora a máscara do CPF (pontos e hífen)."
           }
         },
@@ -317,7 +474,19 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": { "raw": "{{base_url}}/api/v1/clientes/{{cnpj}}/extrato", "host": ["{{base_url}}"], "path": ["api", "v1", "clientes", "{{cnpj}}", "extrato"] },
+            "url": {
+              "raw": "{{base_url}}/api/v1/clientes/{{cnpj}}/extrato",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "clientes",
+                "{{cnpj}}",
+                "extrato"
+              ]
+            },
             "description": "Na URL o CNPJ vai só com dígitos, pois a barra da máscara (`/`) seria lida como separador de rota."
           }
         },
@@ -338,7 +507,19 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": { "raw": "{{base_url}}/api/v1/clientes/123/extrato", "host": ["{{base_url}}"], "path": ["api", "v1", "clientes", "123", "extrato"] }
+            "url": {
+              "raw": "{{base_url}}/api/v1/clientes/123/extrato",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "clientes",
+                "123",
+                "extrato"
+              ]
+            }
           }
         },
         {
@@ -358,7 +539,19 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": { "raw": "{{base_url}}/api/v1/clientes/{{cpf_sem_faturas}}/extrato", "host": ["{{base_url}}"], "path": ["api", "v1", "clientes", "{{cpf_sem_faturas}}", "extrato"] },
+            "url": {
+              "raw": "{{base_url}}/api/v1/clientes/{{cpf_sem_faturas}}/extrato",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "clientes",
+                "{{cpf_sem_faturas}}",
+                "extrato"
+              ]
+            },
             "description": "CPF válido, mas sem nenhuma fatura cadastrada."
           }
         }
@@ -387,13 +580,34 @@
           ],
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"forma_pagamento\": \"PIX\",\n  \"codigo_comprovante\": \"TRX998123\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
-            "url": { "raw": "{{base_url}}/api/v1/faturas/{{id_fatura}}/pagar", "host": ["{{base_url}}"], "path": ["api", "v1", "faturas", "{{id_fatura}}", "pagar"] }
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas/{{id_fatura}}/pagar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas",
+                "{{id_fatura}}",
+                "pagar"
+              ]
+            }
           }
         },
         {
@@ -412,13 +626,34 @@
           ],
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"forma_pagamento\": \"BOLETO\",\n  \"codigo_comprovante\": \"TRX998124\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
-            "url": { "raw": "{{base_url}}/api/v1/faturas/{{id_fatura}}/pagar", "host": ["{{base_url}}"], "path": ["api", "v1", "faturas", "{{id_fatura}}", "pagar"] },
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas/{{id_fatura}}/pagar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas",
+                "{{id_fatura}}",
+                "pagar"
+              ]
+            },
             "description": "Segunda tentativa de pagar a mesma fatura."
           }
         },
@@ -438,13 +673,34 @@
           ],
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"forma_pagamento\": \"CARTAO\",\n  \"codigo_comprovante\": \"TRX998125\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
-            "url": { "raw": "{{base_url}}/api/v1/faturas/{{id_fatura_cnpj}}/pagar", "host": ["{{base_url}}"], "path": ["api", "v1", "faturas", "{{id_fatura_cnpj}}", "pagar"] },
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas/{{id_fatura_cnpj}}/pagar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas",
+                "{{id_fatura_cnpj}}",
+                "pagar"
+              ]
+            },
             "description": "Somente PIX e BOLETO são aceitos."
           }
         },
@@ -464,13 +720,34 @@
           ],
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"forma_pagamento\": \"PIX\",\n  \"codigo_comprovante\": \"TRX000001\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
-            "url": { "raw": "{{base_url}}/api/v1/faturas/{{id_inexistente}}/pagar", "host": ["{{base_url}}"], "path": ["api", "v1", "faturas", "{{id_inexistente}}", "pagar"] }
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas/{{id_inexistente}}/pagar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas",
+                "{{id_inexistente}}",
+                "pagar"
+              ]
+            }
           }
         }
       ]
@@ -500,7 +777,18 @@
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": { "raw": "{{base_url}}/api/v1/faturas/{{id_fatura_cancelar}}", "host": ["{{base_url}}"], "path": ["api", "v1", "faturas", "{{id_fatura_cancelar}}"] }
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas/{{id_fatura_cancelar}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas",
+                "{{id_fatura_cancelar}}"
+              ]
+            }
           }
         },
         {
@@ -520,7 +808,18 @@
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": { "raw": "{{base_url}}/api/v1/faturas/{{id_fatura_cancelar}}", "host": ["{{base_url}}"], "path": ["api", "v1", "faturas", "{{id_fatura_cancelar}}"] }
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas/{{id_fatura_cancelar}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas",
+                "{{id_fatura_cancelar}}"
+              ]
+            }
           }
         },
         {
@@ -540,7 +839,18 @@
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": { "raw": "{{base_url}}/api/v1/faturas/{{id_fatura}}", "host": ["{{base_url}}"], "path": ["api", "v1", "faturas", "{{id_fatura}}"] },
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas/{{id_fatura}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas",
+                "{{id_fatura}}"
+              ]
+            },
             "description": "Usa a fatura paga na pasta 3."
           }
         },
@@ -561,7 +871,18 @@
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": { "raw": "{{base_url}}/api/v1/faturas/{{id_inexistente}}", "host": ["{{base_url}}"], "path": ["api", "v1", "faturas", "{{id_inexistente}}"] }
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas/{{id_inexistente}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas",
+                "{{id_inexistente}}"
+              ]
+            }
           }
         },
         {
@@ -588,26 +909,473 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": { "raw": "{{base_url}}/api/v1/clientes/{{cpf}}/extrato", "host": ["{{base_url}}"], "path": ["api", "v1", "clientes", "{{cpf}}", "extrato"] },
+            "url": {
+              "raw": "{{base_url}}/api/v1/clientes/{{cpf}}/extrato",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "clientes",
+                "{{cpf}}",
+                "extrato"
+              ]
+            },
             "description": "Conferência final: a exclusão é lógica, então a fatura cancelada aparece no extrato, mas fora dos totais."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Marco 2 - Segurança (401, BOLA, CORS, health)",
+      "description": "Testes do Marco 2. Rode depois da pasta 1 (usa `id_fatura`).",
+      "item": [
+        {
+          "name": "200 - Healthcheck público (sem chave)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ONLINE', () => pm.expect(pm.response.json().status).to.eql('ONLINE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "health"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "401 - POST sem X-API-Key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "const e = pm.response.json();",
+                  "pm.test('JSON de erro padronizado (CREDENCIAL_AUSENTE)', () => { pm.expect(e).to.have.keys('codigo_erro','mensagem','timestamp'); pm.expect(e.codigo_erro).to.eql('CREDENCIAL_AUSENTE'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_cnpj_cpf\": \"{{cpf_mascara}}\",\n  \"cliente_nome\": \"Maria das Dores Souza\",\n  \"valor_reais\": 450.00,\n  \"data_vencimento\": \"{{vencimento_futuro}}\",\n  \"descricao\": \"Teste de seguranca Marco 2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "401 - POST com X-API-Key inválida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "const e = pm.response.json();",
+                  "pm.test('JSON de erro padronizado (CREDENCIAL_INVALIDA)', () => { pm.expect(e).to.have.keys('codigo_erro','mensagem','timestamp'); pm.expect(e.codigo_erro).to.eql('CREDENCIAL_INVALIDA'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "chave-falsa-de-um-atacante"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_cnpj_cpf\": \"{{cpf_mascara}}\",\n  \"cliente_nome\": \"Maria das Dores Souza\",\n  \"valor_reais\": 450.00,\n  \"data_vencimento\": \"{{vencimento_futuro}}\",\n  \"descricao\": \"Teste de seguranca Marco 2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "201 - POST com X-API-Key válida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('id_fatura_marco2', pm.response.json().id_fatura);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_cnpj_cpf\": \"{{cpf_mascara}}\",\n  \"cliente_nome\": \"Maria das Dores Souza\",\n  \"valor_reais\": 450.00,\n  \"data_vencimento\": \"{{vencimento_futuro}}\",\n  \"descricao\": \"Teste de seguranca Marco 2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "200 - GET fatura pelo dono",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas/{{id_fatura_marco2}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas",
+                "{{id_fatura_marco2}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "404 - BOLA: outro emissor lê a fatura",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "const e = pm.response.json();",
+                  "pm.test('JSON de erro padronizado (FATURA_NAO_ENCONTRADA)', () => { pm.expect(e).to.have.keys('codigo_erro','mensagem','timestamp'); pm.expect(e.codigo_erro).to.eql('FATURA_NAO_ENCONTRADA'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas/{{id_fatura_marco2}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas",
+                "{{id_fatura_marco2}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "X-API-Key",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{api_key_outro_emissor}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "404 - BOLA: outro emissor cancela a fatura",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "const e = pm.response.json();",
+                  "pm.test('JSON de erro padronizado (FATURA_NAO_ENCONTRADA)', () => { pm.expect(e).to.have.keys('codigo_erro','mensagem','timestamp'); pm.expect(e.codigo_erro).to.eql('FATURA_NAO_ENCONTRADA'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas/{{id_fatura_marco2}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas",
+                "{{id_fatura_marco2}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "X-API-Key",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{api_key_outro_emissor}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "200 - Preflight CORS (OPTIONS)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Access-Control-Allow-Origin presente', () => pm.response.to.have.header('Access-Control-Allow-Origin'));",
+                  "pm.test('X-API-Key liberado', () => pm.expect(pm.response.headers.get('Access-Control-Allow-Headers').toLowerCase()).to.include('x-api-key'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://localhost:3000"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "POST"
+              },
+              {
+                "key": "Access-Control-Request-Headers",
+                "value": "Content-Type, X-API-Key"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/faturas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "faturas"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
           }
         }
       ]
     }
   ],
   "variable": [
-    { "key": "base_url", "value": "http://127.0.0.1:8000" },
-    { "key": "cpf", "value": "52998224725" },
-    { "key": "cpf_mascara", "value": "529.982.247-25" },
-    { "key": "cnpj", "value": "11222333000181" },
-    { "key": "cnpj_mascara", "value": "11.222.333/0001-81" },
-    { "key": "cpf_sem_faturas", "value": "11144477735" },
-    { "key": "id_inexistente", "value": "FAT-2026-999999" },
-    { "key": "id_fatura", "value": "" },
-    { "key": "id_fatura_cnpj", "value": "" },
-    { "key": "id_fatura_cancelar", "value": "" },
-    { "key": "vencimento_hoje", "value": "" },
-    { "key": "vencimento_futuro", "value": "" },
-    { "key": "vencimento_passado", "value": "" }
-  ]
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "cpf",
+      "value": "52998224725"
+    },
+    {
+      "key": "cpf_mascara",
+      "value": "529.982.247-25"
+    },
+    {
+      "key": "cnpj",
+      "value": "11222333000181"
+    },
+    {
+      "key": "cnpj_mascara",
+      "value": "11.222.333/0001-81"
+    },
+    {
+      "key": "cpf_sem_faturas",
+      "value": "11144477735"
+    },
+    {
+      "key": "id_inexistente",
+      "value": "FAT-2026-999999"
+    },
+    {
+      "key": "id_fatura",
+      "value": ""
+    },
+    {
+      "key": "id_fatura_cnpj",
+      "value": ""
+    },
+    {
+      "key": "id_fatura_cancelar",
+      "value": ""
+    },
+    {
+      "key": "vencimento_hoje",
+      "value": ""
+    },
+    {
+      "key": "vencimento_futuro",
+      "value": ""
+    },
+    {
+      "key": "vencimento_passado",
+      "value": ""
+    },
+    {
+      "key": "id_fatura_marco2",
+      "value": ""
+    }
+  ],
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "X-API-Key",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{api_key}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  }
 }

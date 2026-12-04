@@ -1,0 +1,38 @@
+# Ambientes virtuais e caches do Python
+__pycache__/
+*.py[cod]
+.Python
+env/
+venv/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Segredos e bancos locais (NUNCA vão para a imagem)
+.env
+.env.*
+*.db
+*.sqlite3
+
+# Controle de versão e IDEs
+.git/
+.gitignore
+.dockerignore
+.idea/
+.vscode/
+*.log
+
+# Itens que não são necessários em produção
+tests/
+docs/
+scripts/
+*.md
+*.postman_collection.json
+*.postman_environment.json
+requirements-dev.txt
+pytest.ini
+render.yaml
+Dockerfile

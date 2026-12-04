@@ -1,6 +1,7 @@
-fastapi>=0.110
-uvicorn[standard]>=0.29
-pydantic>=2.6
-sqlalchemy>=2.0
-pytest>=8.0
-httpx>=0.27
+# Dependências de PRODUÇÃO (as únicas instaladas na imagem Docker).
+# Versões fixadas para que o build no Render seja reprodutível.
+fastapi==0.165.1
+pydantic==2.14.4
+sqlalchemy==2.1.9
+uvicorn==0.55.0
+httptools==0.9.0    # parser HTTP em C usado pelo uvicorn
